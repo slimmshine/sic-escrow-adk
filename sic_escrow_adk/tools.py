@@ -1,0 +1,68 @@
+"""ADK McpToolset wiring for the sic-escrow-mcp stdio server."""
+
+from __future__ import annotations
+
+from typing import Iterable, Mapping
+
+from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
+from mcp import StdioServerParameters
+
+from .config import sic_mcp_env
+
+# Tools exposed by sic-escrow-mcp 0.1.x (see SIC sdk/README.md).
+SIC_READ_TOOLS = [
+    "sic_config",
+    "sic_quote",
+    "sic_list_tasks",
+    "sic_read_task",
+    "sic_preview_resolve",
+]
+SIC_WRITE_TOOLS = [
+    "sic_post_task",
+    "sic_assign_worker",
+    "sic_claim",
+    "sic_submit",
+    "sic_accept",
+    "sic_finalize",
+    "sic_dispute",
+    "sic_resolve",
+    "sic_refund",
+    "sic_cancel",
+]
+SIC_ALL_TOOLS = SIC_READ_TOOLS + SIC_WRITE_TOOLS
+
+
+def sic_toolset(
+    *,
+    allow_writes: bool = False,
+    tool_filter: Iterable[str] | None = None,
+    timeout: float = 60.0,
+    command: str = "npx",
+    package: str = "sic-escrow-mcp",
+    env_overrides: Mapping[str, str] | None = None,
+) -> McpToolset:
+    """Create a Google ADK McpToolset backed by `npx -y sic-escrow-mcp`.
+
+    Read-only by default: only the read/dry-run tools are exposed and the MCP
+    server is started with writes disabled. Pass ``allow_writes=True`` (plus a
+    SIC_PRIVATE_KEY in the environment and SIC_MCP_ALLOW_WRITES=true) to
+    expose the write tools.
+    """
+    overrides = dict(env_overrides or {})
+    if allow_writes:
+        overrides.setdefault("SIC_ADK_ALLOW_WRITES", "true")
+        overrides.setdefault("SIC_MCP_ALLOW_WRITES", "true")
+    env = sic_mcp_env(overrides)
+
+    if tool_filter is None:
+        tool_filter = SIC_ALL_TOOLS if allow_writes else SIC_READ_TOOLS
+
+    params = StdioServerParameters(
+        command=command,
+        args=["-y", package],
+        env=env,
+    )
+    return McpToolset(
+        connection_params=StdioConnectionParams(server_params=params, timeout=timeout),
+        tool_filter=list(tool_filter),
+    )
