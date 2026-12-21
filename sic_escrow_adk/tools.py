@@ -9,7 +9,7 @@ from mcp import StdioServerParameters
 
 from .config import sic_mcp_env
 
-# Tools exposed by sic-escrow-mcp 0.1.x (see SIC sdk/README.md).
+# Tools exposed by sic-escrow-mcp 0.3.x (see SIC sdk/README.md).
 SIC_READ_TOOLS = [
     "sic_config",
     "sic_quote",
@@ -35,6 +35,7 @@ SIC_ALL_TOOLS = SIC_READ_TOOLS + SIC_WRITE_TOOLS
 def sic_toolset(
     *,
     allow_writes: bool = False,
+    private_key: str | None = None,
     tool_filter: Iterable[str] | None = None,
     timeout: float = 60.0,
     command: str = "npx",
@@ -47,12 +48,17 @@ def sic_toolset(
     server is started with writes disabled. Pass ``allow_writes=True`` (plus a
     SIC_PRIVATE_KEY in the environment and SIC_MCP_ALLOW_WRITES=true) to
     expose the write tools.
+
+    ``private_key`` lets two agents in one process each run their own MCP
+    server under their own signer (used by scripts/demo_local.py with the
+    public local Anvil test keys). It is only honoured when writes are enabled
+    and is never printed.
     """
     overrides = dict(env_overrides or {})
     if allow_writes:
         overrides.setdefault("SIC_ADK_ALLOW_WRITES", "true")
         overrides.setdefault("SIC_MCP_ALLOW_WRITES", "true")
-    env = sic_mcp_env(overrides)
+    env = sic_mcp_env(overrides, private_key=private_key)
 
     if tool_filter is None:
         tool_filter = SIC_ALL_TOOLS if allow_writes else SIC_READ_TOOLS
