@@ -28,6 +28,7 @@ import logging
 import os
 import sys
 import urllib.request
+import re
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -177,6 +178,9 @@ async def main() -> int:
     worker = Phase("worker", worker_tools, steps=[])
 
     task_id = None
+    write_calls = {}
+    expected_net = None
+    final_task_text = ""
     try:
         # 1) poster reads config + quote, then locks the USDC in a new open task
         print("\n== poster: config, quote, post_task ==")
@@ -189,6 +193,7 @@ async def main() -> int:
                     f"signer={body.get('signer')}"
                 )
             elif name == "sic_quote":
+                expected_net = body.get("workerNetUsdc")
                 print(
                     f"[poster] sic_quote: amount={body.get('amountUsdc')} USDC "
                     f"fee={body.get('feeUsdc')} workerNet={body.get('workerNetUsdc')} "
@@ -196,6 +201,7 @@ async def main() -> int:
                 )
             elif name == "sic_post_task":
                 task_id = body.get("taskId")
+                write_calls["sic_post_task"] = body
                 print(
                     f"[poster] sic_post_task: dryRun={body.get('dryRun')} taskId={task_id} "
                     f"amount={body.get('amountUsdc')} fee={body.get('feeUsdc')} tx={body.get('tx')}"
@@ -218,6 +224,7 @@ async def main() -> int:
         for name, text in await worker.run("Claim the task, do the work, submit the result."):
             body = _json_body(text)
             if name in ("sic_claim", "sic_submit"):
+                write_calls[name] = body
                 print(f"[worker] {name}: dryRun={body.get('dryRun')} taskId={task_id} tx={body.get('tx')}")
             else:
                 print(f"[worker] {name}: {text[:300]}")
@@ -229,6 +236,7 @@ async def main() -> int:
             body = _json_body(text)
             if name == "sic_accept":
                 print(f"[poster] sic_accept: dryRun={body.get('dryRun')} taskId={task_id} tx={body.get('tx')}")
+                write_calls["sic_accept"] = body
             else:
                 print(f"[poster] {name}: {text[:300]}")
 
@@ -237,10 +245,37 @@ async def main() -> int:
         worker.planner._index = 0
         print("\n== worker: read_task + balance ==")
         for name, text in await worker.run("Confirm the task is accepted and paid."):
+            final_task_text = text
             print(f"[worker] {name}: {text[:500]}")
         bal_after = usdc_balance(worker_addr)
         paid = None if bal_before is None or bal_after is None else round(bal_after - bal_before, 6)
         print(f"[worker] balance after: {bal_after} USDC (delta {paid})")
+        problems = []
+        for tool_name in ("sic_post_task", "sic_claim", "sic_submit", "sic_accept"):
+            body = write_calls.get(tool_name) or {}
+            if body.get("dryRun") is not False:
+                problems.append(tool_name + ": dryRun is not False")
+            txv = str(body.get("tx", ""))
+            if not re.fullmatch(r"0x[0-9a-fA-F]{64}", txv):
+                problems.append(tool_name + ": missing or malformed tx " + txv)
+        status = None
+        try:
+            status = json.loads(final_task_text).get("statusName")
+        except Exception:
+            mstat = re.search(r"statusName.*?([A-Za-z]+)", final_task_text)
+            status = mstat.group(1) if mstat else None
+        if status != "Accepted":
+            problems.append("final statusName is " + repr(status) + ", expected Accepted")
+        if expected_net is None or paid is None:
+            problems.append("cannot verify payout: expected_net=" + repr(expected_net) + " paid=" + repr(paid))
+        elif abs(float(paid) - float(expected_net)) > 1e-6:
+            problems.append("worker payout " + str(paid) + " != quoted workerNet " + str(expected_net))
+        if problems:
+            print("SELF-CHECK FAILED:")
+            for prob in problems:
+                print("  - " + prob)
+            return 1
+        print("SELF-CHECK OK: 4 write txs confirmed, status Accepted, worker delta " + str(paid) + " == quoted " + str(expected_net))
         print(
             f"\nSUCCESS: task #{task_id} posted by poster, claimed+submitted by worker, "
             f"accepted by poster; worker paid {paid} USDC"
