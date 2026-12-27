@@ -36,6 +36,8 @@ Anvil on `:8545` if none is running, deploys `MockUSDC` + `SICEscrow` with the
 repo's `script/DeployLocal.s.sol`, then runs `scripts/demo_local.py`.
 It never touches Base mainnet or any real key.
 
+Re-verified 2026-12-27 against `siccfo/sic-escrow` `748dba1` (the `sic-escrow-mcp` 0.1.1 release, after the statusName rename): the run below ended in `SELF-CHECK OK`.
+
 What `scripts/demo_local.py` does:
 
 1. Builds two `LlmAgent`s — `poster` (Anvil account #3, holds the 10,000 mock

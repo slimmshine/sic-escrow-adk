@@ -1,19 +1,19 @@
 deploying SICEscrow + MockUSDC on http://127.0.0.1:8545
-USDC=0x610178da211fef7d417bc0e6fed39f05609ad788 ESCROW=0xb7f8bc63bbcad18155201308c8f3540b07f84f5e
+USDC=0x5fbdb2315678afecb367f032d93f642f64180aa3 ESCROW=0xe7f1725e7734ce288f8367e1bb143e90bb3f0512
 
-chain id 31337, escrow 0xb7f8bc63bbcad18155201308c8f3540b07f84f5e, usdc 0x610178da211fef7d417bc0e6fed39f05609ad788
+chain id 31337, escrow 0xe7f1725e7734ce288f8367e1bb143e90bb3f0512, usdc 0x5fbdb2315678afecb367f032d93f642f64180aa3
 
 == poster: config, quote, post_task ==
 [poster] sic_config: chainId=31337 nextTaskId=1 writesEnabled=True signer=0x90F79bf6EB2c4f870365E785982E1f101E93b906
 [poster] sic_quote: amount=2.000000 USDC fee=0.010000 workerNet=1.990000 withinSpendLimit=True
-[poster] sic_post_task: dryRun=False taskId=1 amount=2.000000 fee=0.010000 tx=0x31d07de142a4fec2495ced21394da0fe5e660705ca2ff3f75288256ad4e9c79d
+[poster] sic_post_task: dryRun=False taskId=1 amount=2.000000 fee=0.010000 tx=0xf2c45ca45f6c132d522855441e6dbb2ddbb71f60d8ef1cf40fa4ce3cd41ed9c9
 
 == worker 0x15d34aaf54267db7d7c367839aaf71a00a2c6a65, balance before: 0.0 USDC ==
-[worker] sic_claim: dryRun=False taskId=1 tx=0x38c5a498adbdfcc2a7982547f64ca62620e5bdb991429de4683942d6be4d9f33
-[worker] sic_submit: dryRun=False taskId=1 tx=0x0f301b514e77d102ffb38a64e38f1cbb5357236eeba355d09a76bfc36be65205
+[worker] sic_claim: dryRun=False taskId=1 tx=0xbb7ea2530689c733c6a7b7f8155f60aab639f1c542cab55a9abae4f30dde9d58
+[worker] sic_submit: dryRun=False taskId=1 tx=0x67b3183a214f7e2c0a41f2d438b703371b1b8319291733cc0f4d75d18e8fd234
 
 == poster: accept ==
-[poster] sic_accept: dryRun=False taskId=1 tx=0x3082b1cf6408714128801e3f6a507db45c772c68fccf51636bf9511088283bcb
+[poster] sic_accept: dryRun=False taskId=1 tx=0x2eef9ca060f99c7726b317665f12311a9ac25883159c4d775455fdd6b2d24f25
 
 == worker: read_task + balance ==
 [worker] sic_read_task: {
@@ -21,9 +21,9 @@ chain id 31337, escrow 0xb7f8bc63bbcad18155201308c8f3540b07f84f5e, usdc 0x610178
   "poster": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
   "worker": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
   "amount": "0",
-  "deadline": "1797970736",
-  "postedAt": "1797967136",
-  "submittedAt": "1797967139",
+  "deadline": "1798402721",
+  "postedAt": "1798399121",
+  "submittedAt": "1798399123",
   "feeBpsSnapshot": 50,
   "status": 5,
   "statusName": "Accepted",
