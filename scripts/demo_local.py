@@ -5,7 +5,7 @@
   poster --sic_accept--> escrow --payout--> worker
 
 Each agent is a real ADK ``LlmAgent`` with its own ``McpToolset`` over
-``npx -y sic-escrow-mcp`` and its own signer (a public, valueless Anvil test
+``npx -y sic-escrow-mcp@0.1.1`` (or a local install via SIC_ADK_MCP_SERVER_JS) and its own signer (a public, valueless Anvil test
 key). The model is replaced by ``ScriptedPlanner`` so the demo is deterministic
 and needs no LLM credentials; everything else (Runner, tools, transactions) is
 real. Writes stay off unless SIC_ADK_ALLOW_WRITES and SIC_MCP_ALLOW_WRITES are

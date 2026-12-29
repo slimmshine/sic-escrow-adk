@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Iterable, Mapping
 
 from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
@@ -9,7 +10,7 @@ from mcp import StdioServerParameters
 
 from .config import sic_mcp_env
 
-# Tools exposed by sic-escrow-mcp 0.3.x (see SIC sdk/README.md).
+# Tools exposed by sic-escrow-mcp 0.1.1 (see SIC sdk/README.md).
 SIC_READ_TOOLS = [
     "sic_config",
     "sic_quote",
@@ -32,6 +33,9 @@ SIC_WRITE_TOOLS = [
 SIC_ALL_TOOLS = SIC_READ_TOOLS + SIC_WRITE_TOOLS
 
 
+DEFAULT_MCP_PACKAGE = "sic-escrow-mcp@0.1.1"
+
+
 def sic_toolset(
     *,
     allow_writes: bool = False,
@@ -39,10 +43,11 @@ def sic_toolset(
     tool_filter: Iterable[str] | None = None,
     timeout: float = 60.0,
     command: str = "npx",
-    package: str = "sic-escrow-mcp",
+    package: str = DEFAULT_MCP_PACKAGE,
+    server_js: str | None = None,
     env_overrides: Mapping[str, str] | None = None,
 ) -> McpToolset:
-    """Create a Google ADK McpToolset backed by `npx -y sic-escrow-mcp`.
+    """Create a Google ADK McpToolset backed by `npx -y sic-escrow-mcp@0.1.1`.
 
     Read-only by default: only the read/dry-run tools are exposed and the MCP
     server is started with writes disabled. Pass ``allow_writes=True`` (plus a
@@ -63,11 +68,25 @@ def sic_toolset(
     if tool_filter is None:
         tool_filter = SIC_ALL_TOOLS if allow_writes else SIC_READ_TOOLS
 
-    params = StdioServerParameters(
-        command=command,
-        args=["-y", package],
-        env=env,
-    )
+    # Optional: run a local, audit-clean install (./scripts/audit_server.sh)
+    # instead of downloading through npx -- either explicitly or through
+    # SIC_ADK_MCP_SERVER_JS=server/node_modules/sic-escrow-mcp/dist/mcp.js.
+    server_js = server_js or os.environ.get("SIC_ADK_MCP_SERVER_JS") or None
+    if not server_js:
+        package = os.environ.get("SIC_ADK_MCP_PACKAGE") or package
+
+    if server_js:
+        params = StdioServerParameters(
+            command="node",
+            args=[str(server_js)],
+            env=env,
+        )
+    else:
+        params = StdioServerParameters(
+            command=command,
+            args=["-y", package],
+            env=env,
+        )
     return McpToolset(
         connection_params=StdioConnectionParams(server_params=params, timeout=timeout),
         tool_filter=list(tool_filter),

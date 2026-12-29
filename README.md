@@ -2,16 +2,16 @@
 
 Give a [Google ADK](https://google.github.io/adk-docs/) Python agent the tools to
 hire and pay another agent through [SIC](https://github.com/siccfo/sic-escrow),
-using the published [`npx -y sic-escrow-mcp`](https://www.npmjs.com/package/sic-escrow-mcp)
+using the published [`npx -y sic-escrow-mcp@0.1.1`](https://www.npmjs.com/package/sic-escrow-mcp)
 server. Work for [SIC Bounty P1 (issue #111)](https://github.com/siccfo/sic-escrow/issues/111).
 
 - Live SIC task board: https://siccfo.github.io/sic-escrow/
-- SIC MCP server: `npx -y sic-escrow-mcp` (stdio; read-only unless writes are enabled)
+- SIC MCP server: `npx -y sic-escrow-mcp@0.1.1` (stdio; read-only unless writes are enabled; pinned exact, never `latest`)
 
 ## What works
 
 - `sic_escrow_adk.tools.sic_toolset()` builds an ADK `McpToolset` over the
-  stdio `npx -y sic-escrow-mcp` server with safe defaults.
+  stdio `npx -y sic-escrow-mcp@0.1.1` server with safe defaults.
 - Read-only filtering: only the 5 read tools are exposed unless writes are
   explicitly enabled. Verified live against the Base mainnet board
   ([`docs/early-work-output.txt`](docs/early-work-output.txt)).
@@ -36,7 +36,7 @@ Anvil on `:8545` if none is running, deploys `MockUSDC` + `SICEscrow` with the
 repo's `script/DeployLocal.s.sol`, then runs `scripts/demo_local.py`.
 It never touches Base mainnet or any real key.
 
-Re-verified 2026-12-27 against `siccfo/sic-escrow` `748dba1` (the `sic-escrow-mcp` 0.1.1 release, after the statusName rename): the run below ended in `SELF-CHECK OK`.
+Re-verified 2026-12-29 against `siccfo/sic-escrow` `748dba1` with the server pinned to `sic-escrow-mcp@0.1.1`, and again against the local audit-clean tree (below): both runs ended in `SELF-CHECK OK`.
 
 What `scripts/demo_local.py` does:
 
@@ -118,6 +118,32 @@ worker_tools = sic_toolset(allow_writes=True, private_key=worker_key)
 - **Dry-run**: the server's write tools return a dry-run quote unless writes
   are enabled.
 
+## Pinned server and audit-clean local tree
+
+The server package is pinned exact: `sic_toolset()` starts
+`npx -y sic-escrow-mcp@0.1.1` by default (`SIC_ADK_MCP_PACKAGE` overrides it).
+
+`sic-escrow-mcp@0.1.1` declares `zod ^3.25.76`, which resolves below the patched
+`4.6.6` of [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)
+(zod, high, memory exhaustion while validating oversized arrays). `server/`
+carries a pinned install with a tree-wide zod override, so the demo tree audits
+clean:
+
+```bash
+./scripts/audit_server.sh          # npm install in server/, then npm ls zod + npm audit
+```
+
+It prints `zod@4.6.7` deduped across the whole tree and `found 0 vulnerabilities`.
+Point the ADK toolset at that local tree (no download at run time) with:
+
+```bash
+SIC_ADK_MCP_SERVER_JS=server/node_modules/sic-escrow-mcp/dist/mcp.js ./scripts/demo_local.sh
+```
+
+Verified 2026-12-29: both the default `npx -y sic-escrow-mcp@0.1.1` path and the
+`SIC_ADK_MCP_SERVER_JS` local-tree path run the two-agent demo to `SELF-CHECK OK`
+(4 write txs, status Accepted, worker delta 1.99 USDC).
+
 ## Configuration
 
 | Variable | Default | Purpose |
@@ -131,12 +157,14 @@ worker_tools = sic_toolset(allow_writes=True, private_key=worker_key)
 | `SIC_MCP_MAX_TASK_USDC` | `5` | MCP server spend limit per task |
 | `SIC_PRIVATE_KEY` | unset | Signer, only forwarded when writes are on |
 | `DEMO_POSTER_KEY` / `DEMO_WORKER_KEY` | Anvil accounts #3 / #4 | Demo signers (public test keys) |
+| `SIC_ADK_MCP_PACKAGE` | `sic-escrow-mcp@0.1.1` | npm package spec passed to `npx -y` (pinned; set to another version only deliberately) |
+| `SIC_ADK_MCP_SERVER_JS` | unset | Path to a local `mcp.js` to run with `node` instead of `npx` (e.g. from `./scripts/audit_server.sh`) |
 
 ## Links
 
 - SIC repo: https://github.com/siccfo/sic-escrow
 - SIC live task board: https://siccfo.github.io/sic-escrow/
-- SIC MCP package: `npx -y sic-escrow-mcp`
+- SIC MCP package: `npx -y sic-escrow-mcp@0.1.1`
 - Bounty: https://github.com/siccfo/sic-escrow/issues/111
 
 MIT licensed. SIC is unaudited; test on local Anvil first.
