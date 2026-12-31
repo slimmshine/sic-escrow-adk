@@ -10,7 +10,7 @@ from mcp import StdioServerParameters
 
 from .config import sic_mcp_env
 
-# Tools exposed by sic-escrow-mcp 0.1.1 (see SIC sdk/README.md).
+# Tools exposed by sic-escrow-mcp 0.1.2 (see SIC sdk/README.md).
 SIC_READ_TOOLS = [
     "sic_config",
     "sic_quote",
@@ -33,7 +33,7 @@ SIC_WRITE_TOOLS = [
 SIC_ALL_TOOLS = SIC_READ_TOOLS + SIC_WRITE_TOOLS
 
 
-DEFAULT_MCP_PACKAGE = "sic-escrow-mcp@0.1.1"
+DEFAULT_MCP_PACKAGE = "sic-escrow-mcp@0.1.2"
 
 
 def sic_toolset(
@@ -47,7 +47,7 @@ def sic_toolset(
     server_js: str | None = None,
     env_overrides: Mapping[str, str] | None = None,
 ) -> McpToolset:
-    """Create a Google ADK McpToolset backed by `npx -y sic-escrow-mcp@0.1.1`.
+    """Create a Google ADK McpToolset backed by `npx -y sic-escrow-mcp@0.1.2`.
 
     Read-only by default: only the read/dry-run tools are exposed and the MCP
     server is started with writes disabled. Pass ``allow_writes=True`` (plus a
